@@ -24,17 +24,23 @@ const AGENT_NAMES: Record<AvatarImageAgent, string> = {
 const NO_PROVIDER =
   'No image provider is signed in on the bot’s computer. Sign in to Codex, Grok or Antigravity there, or pass a picture with --file.'
 
+/** The picker's and the CLI's agent env; never the default account when the selected one fails. */
+export function avatarAgentEnv(
+  agentEnvironment: () => CommitMessageAgentEnvironmentResolvers | undefined
+): AvatarAgentEnv {
+  return async (agent) => {
+    const prepared = await prepareLocalCommitMessageAgentEnv(agent, agentEnvironment())
+    return prepared.ok ? prepared.env : null
+  }
+}
+
 export async function generateBotPicture(input: {
   description: string
   preferred: AvatarImageAgent | undefined
   agentEnvironment: CommitMessageAgentEnvironmentResolvers | undefined
   signal: AbortSignal
 }): Promise<{ agent: AvatarImageAgent; image: Buffer }> {
-  // Never fall back to the default account when the selected one fails to prepare.
-  const envFor: AvatarAgentEnv = async (agent) => {
-    const prepared = await prepareLocalCommitMessageAgentEnv(agent, input.agentEnvironment)
-    return prepared.ok ? prepared.env : null
-  }
+  const envFor = avatarAgentEnv(() => input.agentEnvironment)
   const found = (await probeAvatarGenerationCapability(envFor)).agents
   const order = input.preferred
     ? [input.preferred, ...AVATAR_IMAGE_AGENTS.filter((agent) => agent !== input.preferred)]

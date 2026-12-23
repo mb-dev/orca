@@ -28,7 +28,9 @@ describe('bots.avatar.set', () => {
       { id: 'scout', name: 'Scout' }
     ]
     const runtime = { bots: { assertEnabled: () => {}, list: () => bots, setAvatarImage } }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each case passes schema-shaped params.
     const done = BOT_AVATAR_SET_METHOD.handler(params as never, {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only runtime.bots here.
       runtime: runtime as never,
       pairedDeviceId
     })
